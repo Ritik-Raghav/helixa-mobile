@@ -21,39 +21,47 @@ function optionText(option: ChoiceOption, noun: string) {
   return { name: option.practitioner.name, meta: option.practitioner.title ?? '' }
 }
 
-/** Radio cards for who the guest would like to see: a practitioner, the first available, or someone new. */
+/** A compact radio list of who the guest would like to see: a practitioner, the first available, or someone new. */
 export function PractitionerChoice({ options, value, onChange, practitionerNoun, disabled }: PractitionerChoiceProps) {
   return (
     <View style={styles.list} accessibilityRole="radiogroup">
-      {options.map((option) => {
+      {options.map((option, index) => {
         const selected = option.value === value
         const { name, meta } = optionText(option, practitionerNoun)
         const Icon = option.kind === 'another' ? UserRoundPlus : Sparkles
         const tag = option.kind === 'person' ? option.tag : undefined
         return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selected, disabled }}
-            accessibilityLabel={[tag, name, meta].filter(Boolean).join(', ')}
-            disabled={disabled}
-            onPress={() => onChange(option.value)}
-            style={({ pressed }) => [styles.option, selected && styles.selected, pressed && !selected && styles.pressed]}
-          >
-            {option.kind === 'person' ? (
-              <PractitionerAvatar photoUrl={option.practitioner.photoUrl} size={48} />
-            ) : (
-              <View style={[styles.icon, selected && styles.iconSelected]}>
-                <Icon size={19} color={selected ? colors.textOnTeal : colors.teal} strokeWidth={1.5} />
+          <View key={option.value}>
+            {index > 0 ? <View style={styles.divider} /> : null}
+            <Pressable
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected, disabled }}
+              accessibilityLabel={[tag, name, meta].filter(Boolean).join(', ')}
+              disabled={disabled}
+              onPress={() => onChange(option.value)}
+              style={({ pressed }) => [styles.option, selected && styles.selected, pressed && !selected && styles.pressed]}
+            >
+              {option.kind === 'person' ? (
+                <PractitionerAvatar photoUrl={option.practitioner.photoUrl} size={44} />
+              ) : (
+                <View style={[styles.icon, selected && styles.iconSelected]}>
+                  <Icon size={18} color={selected ? colors.textOnTeal : colors.teal} strokeWidth={1.6} />
+                </View>
+              )}
+              <View style={styles.texts}>
+                {tag ? <Text style={styles.tag}>{tag}</Text> : null}
+                <Text style={[styles.name, selected && styles.nameSelected]} numberOfLines={1}>
+                  {name}
+                </Text>
+                {meta ? (
+                  <Text style={styles.meta} numberOfLines={1}>
+                    {meta}
+                  </Text>
+                ) : null}
               </View>
-            )}
-            <View style={styles.texts}>
-              {tag ? <Text style={styles.tag}>{tag}</Text> : null}
-              <Text style={styles.name}>{name}</Text>
-              {meta ? <Text style={styles.meta}>{meta}</Text> : null}
-            </View>
-            <View style={[styles.radio, selected && styles.radioSelected]}>{selected ? <View style={styles.dot} /> : null}</View>
-          </Pressable>
+              <View style={[styles.radio, selected && styles.radioSelected]}>{selected ? <View style={styles.dot} /> : null}</View>
+            </Pressable>
+          </View>
         )
       })}
     </View>
@@ -62,38 +70,39 @@ export function PractitionerChoice({ options, value, onChange, practitionerNoun,
 
 const styles = StyleSheet.create({
   list: {
-    gap: space[3],
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: space[3] + 44 + space[3],
+    backgroundColor: colors.border,
   },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    minHeight: 72,
-    paddingVertical: space[3],
-    paddingHorizontal: space[4],
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    minHeight: 64,
+    paddingVertical: space[2] + 2,
+    paddingHorizontal: space[3],
   },
   selected: {
-    borderWidth: 2,
-    borderColor: colors.teal,
-    paddingVertical: space[3] - 1,
-    paddingHorizontal: space[4] - 1,
     backgroundColor: colors.tealTint,
   },
   pressed: {
-    borderColor: colors.goldLight,
+    backgroundColor: colors.ivorySoft,
   },
   icon: {
     alignItems: 'center',
     justifyContent: 'center',
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(184, 155, 110, 0.45)',
+    borderColor: colors.goldLight,
     backgroundColor: colors.ivorySoft,
   },
   iconSelected: {
@@ -102,33 +111,34 @@ const styles = StyleSheet.create({
   },
   texts: {
     flex: 1,
-    gap: 2,
+    gap: 1,
   },
   tag: {
     fontFamily: fonts.sansSemiBold,
     fontSize: text.xxs - 1,
-    letterSpacing: 1.4,
+    letterSpacing: 1.2,
     textTransform: 'uppercase',
     color: colors.goldHover,
   },
   name: {
-    fontFamily: fonts.serif,
-    fontSize: 20,
-    lineHeight: 25,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: text.md,
+    color: colors.text,
+  },
+  nameSelected: {
     color: colors.teal,
   },
   meta: {
     fontFamily: fonts.sans,
     fontSize: text.xs,
-    lineHeight: 17,
     color: colors.textSecondary,
   },
   radio: {
     alignItems: 'center',
     justifyContent: 'center',
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.surface,

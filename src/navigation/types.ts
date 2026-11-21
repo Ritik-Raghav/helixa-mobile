@@ -20,6 +20,8 @@ export type RootStackParamList = {
   /** The video call for one consultation (Amazon Chime SDK). */
   VideoVisit: { id: string }
   /** `practitioner`: preselect a practitioner's id, or "another" (anyone but last time's). */
+  /** A published practitioner's profile, with "Book with …". */
+  Practitioner: { id: string }
   BookConsultation: { programme?: 'CELLULAR_ADVANTAGE' | 'SACRED_VITALITY'; consultationId?: string; practitioner?: string }
   RingTracking: { orderId: string }
   /** G46: conversations, or the notifications tab. */

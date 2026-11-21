@@ -13,6 +13,7 @@ import { AppShell } from '../../app/components/AppShell'
 import { inRow, StatusChip } from '../../dashboard/components/StatusCard'
 import { PractitionerAvatar } from '../../programmes/components/PractitionerAvatar'
 import { getConsultationsHub, getPractitioners } from '../api/consultationsApi'
+import { PractitionerDirectory } from '../components/PractitionerDirectory'
 import { useNow } from '../hooks/useNow'
 import { bookableTeam, followUpChoice, type FollowUpChoice } from '../model/practitionerChoice'
 import { countdown, formatTime, formatWhen, isJoinOpen, PROGRAMMES, statusChip, statusText } from '../model/status'
@@ -27,20 +28,26 @@ type State =
 interface TrackCardProps {
   track: ConsultationTrack
   now: number
+  /** False when no practitioner for this programme is taking bookings. */
+  bookable: boolean
+  /** True when more than one practitioner takes bookings, so the guest can choose. */
+  choosable: boolean
   /** After a completed consultation: book with the same practitioner again, or someone new. */
   followUp: FollowUpChoice | null
   onOpen: (id: string) => void
   onBook: (programme: ProgrammeCode, practitioner?: string) => void
 }
 
-function TrackCard({ track, now, followUp, onOpen, onBook }: TrackCardProps) {
+function TrackCard({ track, now, bookable, choosable, followUp, onOpen, onBook }: TrackCardProps) {
   const look = PROGRAMMES[track.programme]
   const active = track.active
   const chip = active
     ? statusChip(active, now)
-    : track.initialCompleted
-      ? { tone: 'neutral' as const, label: 'No follow-up booked' }
-      : { tone: 'pending' as const, label: 'To be booked' }
+    : !bookable
+      ? { tone: 'neutral' as const, label: 'Opening soon' }
+      : track.initialCompleted
+        ? { tone: 'neutral' as const, label: 'No follow-up booked' }
+        : { tone: 'pending' as const, label: 'To be booked' }
   const until = active && active.status === 'BOOKED' && !isJoinOpen(active, now) ? countdown(active.startsAt, now) : null
 
   return (
@@ -98,11 +105,18 @@ function TrackCard({ track, now, followUp, onOpen, onBook }: TrackCardProps) {
         </>
       ) : (
         <>
-          <Text style={styles.status}>{look.focus}</Text>
-          <Text style={styles.kind}>{track.initialCompleted ? 'Next: a follow-up consultation' : 'Next: your first consultation'}</Text>
-          <Button onPress={() => onBook(track.programme)} iconEnd={<Video size={15} color={colors.textOnTeal} />}>
-            {track.initialCompleted ? 'Book a follow-up' : 'Book a consultation'}
-          </Button>
+          <Text style={styles.status}>
+            {!bookable
+              ? `${look.focus} Times will open here soon; the Concierge Desk can help in the meantime.`
+              : track.initialCompleted
+                ? 'Book a follow-up whenever you would like to talk again.'
+                : `${look.focus}${choosable ? ` Choose your ${look.practitionerNoun}, or the first available.` : ''}`}
+          </Text>
+          {bookable ? (
+            <Button onPress={() => onBook(track.programme)} iconEnd={<Video size={15} color={colors.textOnTeal} />}>
+              {track.initialCompleted ? 'Book a follow-up' : 'Choose a time'}
+            </Button>
+          ) : null}
         </>
       )}
     </View>
@@ -139,6 +153,10 @@ export function ConsultationsScreen({ navigation }: RootScreenProps<'Consultatio
 
   const open = (id: string) => navigation.navigate('Consultation', { id })
   const book = (programme: ProgrammeCode, practitioner?: string) => navigation.navigate('BookConsultation', { programme, practitioner })
+  const directory = state.status === 'ready' ? state.directory : null
+  // If the profiles failed to load, assume a programme is bookable; the booking screen shows its own empty state.
+  const bookable = (programme: ProgrammeCode) => !directory || directory.some((p) => p.programme === programme && p.bookable)
+  const choosable = (programme: ProgrammeCode) => Boolean(directory && bookableTeam(directory, programme).length > 1)
   const followUp = (track: ConsultationTrack) =>
     state.status === 'ready' && state.directory && !track.active
       ? followUpChoice(bookableTeam(state.directory, track.programme), track.previous?.practitioner)
@@ -179,7 +197,15 @@ export function ConsultationsScreen({ navigation }: RootScreenProps<'Consultatio
           <>
             {state.data.tracks.map((track, index) => (
               <FadeIn key={track.programme} delay={60 + index * 60}>
-                <TrackCard track={track} now={now} followUp={followUp(track)} onOpen={open} onBook={book} />
+                <TrackCard
+                  track={track}
+                  now={now}
+                  bookable={bookable(track.programme)}
+                  choosable={choosable(track.programme)}
+                  followUp={followUp(track)}
+                  onOpen={open}
+                  onBook={book}
+                />
               </FadeIn>
             ))}
 
@@ -189,6 +215,12 @@ export function ConsultationsScreen({ navigation }: RootScreenProps<'Consultatio
                 {`Each consultation lasts ${state.data.rules.durationMinutes} minutes. You can reschedule or cancel up to ${state.data.rules.changeCutoffHours} hours before; times are shown in your phone's time zone.`}
               </Text>
             </FadeIn>
+
+            {state.directory ? (
+              <FadeIn delay={220}>
+                <PractitionerDirectory directory={state.directory} onOpen={(practitioner) => navigation.navigate('Practitioner', { id: practitioner.id })} />
+              </FadeIn>
+            ) : null}
 
             {state.data.history.length ? (
               <FadeIn delay={240} style={styles.stack}>
@@ -248,11 +280,11 @@ const styles = StyleSheet.create({
   },
   track: {
     gap: space[3],
-    padding: space[5],
-    borderWidth: 1,
+    padding: space[4],
+    borderWidth: StyleSheet.hairlineWidth,
     borderTopWidth: 3,
     borderColor: colors.border,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
   },
   trackTop: {
@@ -271,8 +303,8 @@ const styles = StyleSheet.create({
   trackTitle: {
     marginTop: -space[1],
     fontFamily: fonts.serif,
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 25,
+    lineHeight: 31,
     color: colors.teal,
   },
   facts: {
@@ -316,11 +348,6 @@ const styles = StyleSheet.create({
   name: {
     fontFamily: fonts.sansSemiBold,
     color: colors.teal,
-  },
-  kind: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: text.xs,
-    color: colors.goldHover,
   },
   rules: {
     flexDirection: 'row',

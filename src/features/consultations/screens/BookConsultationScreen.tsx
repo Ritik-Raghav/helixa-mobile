@@ -177,7 +177,7 @@ export function BookConsultationScreen({ navigation, route }: RootScreenProps<'B
 
         <FadeIn style={styles.header}>
           {look ? <Text style={[type.eyebrow, { color: look.ink }]}>{`${look.title} · ${look.practitionerType}`}</Text> : null}
-          <Text style={type.title} accessibilityRole="header">
+          <Text style={[type.title, styles.title]} accessibilityRole="header">
             {consultationId ? 'Choose a new time' : 'Book a consultation'}
           </Text>
           <Text style={type.description}>Times are shown in your phone's time zone. Each consultation is by video.</Text>
@@ -334,6 +334,10 @@ const styles = StyleSheet.create({
   header: {
     gap: space[2],
   },
+  title: {
+    fontSize: 30,
+    lineHeight: 36,
+  },
   stack: {
     gap: space[3],
   },
@@ -342,10 +346,10 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: space[4],
-    padding: space[5],
-    borderWidth: 1,
+    padding: space[4],
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
   },
   accent: {
@@ -377,8 +381,8 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontFamily: fonts.serif,
-    fontSize: 23,
-    lineHeight: 29,
+    fontSize: 22,
+    lineHeight: 28,
     color: colors.teal,
   },
   row: {

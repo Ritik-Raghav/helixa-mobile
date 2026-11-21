@@ -7,6 +7,7 @@ import { useSession } from '../features/auth/session/SessionContext'
 import { SectionScreen } from '../features/app/screens/SectionScreen'
 import { HomeScreen } from '../features/dashboard/screens/HomeScreen'
 import { BookConsultationScreen } from '../features/consultations/screens/BookConsultationScreen'
+import { PractitionerScreen } from '../features/consultations/screens/PractitionerScreen'
 import { VideoVisitScreen } from '../features/consultations/screens/VideoVisitScreen'
 import { ConversationScreen } from '../features/messages/screens/ConversationScreen'
 import { MessagesScreen } from '../features/messages/screens/MessagesScreen'
@@ -87,6 +88,7 @@ export function RootNavigator() {
           <Stack.Screen name="Orders" component={OrdersScreen} />
           <Stack.Screen name="Consultations" component={ConsultationsScreen} />
           <Stack.Screen name="Consultation" component={ConsultationScreen} options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="Practitioner" component={PractitionerScreen} options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="BookConsultation" component={BookConsultationScreen} options={{ animation: 'slide_from_right' }} />
           <Stack.Screen
             name="VideoVisit"
