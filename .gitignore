@@ -90,3 +90,6 @@ android/keystore.properties
 
 # Editors
 .vscode/
+
+# Local notes
+README.md
