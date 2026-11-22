@@ -36,6 +36,15 @@ export const COUNTRIES: readonly Country[] = [
   { code: 'AU', name: 'Australia', dialCode: '+61', shortName: 'AU' },
 ]
 
+/**
+ * Dialling codes accepted for the mobile number: every country above, plus countries whose numbers
+ * are accepted for the code check without being a country of residence.
+ */
+export const PHONE_COUNTRIES: readonly Country[] = [
+  ...COUNTRIES,
+  { code: 'IN', name: 'India', dialCode: '+91', shortName: 'IN' },
+]
+
 export const DEFAULT_COUNTRY = 'GB'
 
 export const COUNTRY_OPTIONS = COUNTRIES.map((c) => ({ value: c.code, label: c.name }))
@@ -45,8 +54,13 @@ export const dialLabel = (code: string) => {
   return country ? `${country.dialCode} ${country.shortName}` : 'Code'
 }
 
-export const DIAL_CODE_OPTIONS = COUNTRIES.map((c) => ({ value: c.code, label: c.dialCode, detail: c.name }))
+export const DIAL_CODE_OPTIONS = PHONE_COUNTRIES.map((c) => ({ value: c.code, label: c.dialCode, detail: c.name }))
 
 export function findCountry(code: string): Country | undefined {
-  return COUNTRIES.find((c) => c.code === code)
+  return PHONE_COUNTRIES.find((c) => c.code === code)
+}
+
+/** The country whose dialling code an E.164 number starts with (longest code first, so +353 beats +3…). */
+export function countryOfPhone(e164: string): Country | undefined {
+  return [...PHONE_COUNTRIES].sort((a, b) => b.dialCode.length - a.dialCode.length).find((c) => e164.startsWith(c.dialCode))
 }

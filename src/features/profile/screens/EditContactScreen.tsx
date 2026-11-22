@@ -6,7 +6,7 @@ import type { RootScreenProps } from '../../../navigation/types'
 import { useSession } from '../../auth/session/SessionContext'
 import { getSignUpOptions, sendEmailCode, sendPhoneCode, verifyEmailCode, verifyPhoneCode } from '../../onboarding/account/api/accountApi'
 import { phoneE164 } from '../../onboarding/account/model/accountForm'
-import { COUNTRIES, DEFAULT_COUNTRY, DIAL_CODE_OPTIONS } from '../../onboarding/account/model/countries'
+import { countryOfPhone, DEFAULT_COUNTRY, DIAL_CODE_OPTIONS } from '../../onboarding/account/model/countries'
 import { updateContact } from '../api/profileApi'
 import { CodeCheck, type CodeCheckState } from '../components/CodeCheck'
 import { FormField, FormGroup, FormSelect } from '../../../components/ui/form'
@@ -21,7 +21,7 @@ type FieldErrors = { email?: string; phone?: string; currentPassword?: string }
 /** Where the guest's current number's country is, for the dialling-code picker. */
 function countryOfNumber(e164: string | undefined) {
   if (!e164) return DEFAULT_COUNTRY
-  return [...COUNTRIES].sort((a, b) => b.dialCode.length - a.dialCode.length).find((item) => e164.startsWith(item.dialCode))?.code ?? DEFAULT_COUNTRY
+  return countryOfPhone(e164)?.code ?? DEFAULT_COUNTRY
 }
 
 /** Change the email address (password, then a code when required) or the mobile number (a code when required). */

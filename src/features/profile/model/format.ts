@@ -1,4 +1,4 @@
-import { COUNTRIES } from '../../onboarding/account/model/countries'
+import { COUNTRIES, countryOfPhone } from '../../onboarding/account/model/countries'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -27,7 +27,7 @@ export const countryName = (code: string) => COUNTRIES.find((country) => country
 
 /** "+44 7911 123456": the dialling code set apart, the rest as entered. */
 export function formatPhone(e164: string) {
-  const country = [...COUNTRIES].sort((a, b) => b.dialCode.length - a.dialCode.length).find((item) => e164.startsWith(item.dialCode))
+  const country = countryOfPhone(e164)
   return country ? `${country.dialCode} ${e164.slice(country.dialCode.length)}` : e164
 }
 
