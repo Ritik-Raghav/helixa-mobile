@@ -45,17 +45,19 @@ function SummaryItem({ icon: Icon, title, detail, address, reference, missingTex
 
 /** G10/G11: the diagnostics about to be ordered, shown as one package (BR-01). */
 export function OrderSummary({ checkout, inclusion, onEdit }: { checkout: Checkout; inclusion: string; onEdit: () => void }) {
-  const { bloodTest, ring } = checkout
+  const { bloodTest, ring, payment } = checkout
 
   return (
     <View style={[styles.card, shadow.card]}>
       <View style={styles.accent} />
       <View style={styles.head}>
         <Text style={styles.title} accessibilityRole="header">{`Included in your HELIXA ${inclusion}`}</Text>
-        <View style={styles.chip}>
-          <View style={styles.chipDot} />
-          <Text style={styles.chipText}>Test mode</Text>
-        </View>
+        {!payment ? (
+          <View style={styles.chip}>
+            <View style={styles.chipDot} />
+            <Text style={styles.chipText}>Test mode</Text>
+          </View>
+        ) : null}
       </View>
       <SummaryItem
         icon={Droplet}
@@ -79,12 +81,14 @@ export function OrderSummary({ checkout, inclusion, onEdit }: { checkout: Checko
         <Pill size={15} color={colors.gold} strokeWidth={1.7} />
         <Text style={styles.medicationText}>Medication is charged separately and is not included in this payment.</Text>
       </View>
-      <View style={styles.notice}>
-        <Text style={styles.noticeText}>
-          Online payment isn't connected yet. Confirming places your orders without taking a payment: your blood test goes to the
-          laboratory and your ring order to the HELIXA team.
-        </Text>
-      </View>
+      {!payment ? (
+        <View style={styles.notice}>
+          <Text style={styles.noticeText}>
+            Online payment isn't connected yet. Confirming places your orders without taking a payment: your blood test goes to the
+            laboratory and your ring order to the HELIXA team.
+          </Text>
+        </View>
+      ) : null}
     </View>
   )
 }

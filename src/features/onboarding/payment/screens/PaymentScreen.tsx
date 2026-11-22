@@ -15,13 +15,22 @@ import type { ProgressResponse } from '../../api/types'
 import { OnboardingHeader } from '../../components/OnboardingHeader'
 import { STEP_FOOTER_HEIGHT, StepFooter } from '../../components/StepFooter'
 import { StepIntro } from '../../components/StepIntro'
-import { completeCheckout, getCheckout, type Checkout } from '../api/checkoutApi'
+import { completeCheckout, getCheckout, type Checkout, type CheckoutResult } from '../api/checkoutApi'
 import { CheckoutComplete } from '../components/CheckoutComplete'
 import { OrderSummary } from '../components/OrderSummary'
+import { PaymentPanel } from '../components/PaymentPanel'
+import { usePayPalCheckout } from '../hooks/usePayPalCheckout'
+import { formatMoney } from '../model/money'
 
 type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: Checkout }
 
-const MESSAGE_FROM_SERVER = new Set(['ONBOARDING_INCOMPLETE', 'DIAGNOSTICS_INCOMPLETE', 'LAB_ORDER_REJECTED', 'LAB_UNAVAILABLE'])
+const MESSAGE_FROM_SERVER = new Set([
+  'PAYMENT_REQUIRED',
+  'ONBOARDING_INCOMPLETE',
+  'DIAGNOSTICS_INCOMPLETE',
+  'LAB_ORDER_REJECTED',
+  'LAB_UNAVAILABLE',
+])
 
 function describeError(failure: unknown): string {
   if (failure instanceof ApiError) {
@@ -32,7 +41,7 @@ function describeError(failure: unknown): string {
   return 'Something went wrong while placing your orders. Please try again.'
 }
 
-/** G11: review the package and place the orders (payment provider not connected yet). */
+/** G11: review the package, pay on PayPal's page (when payment is on), and place the orders. */
 export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
   const insets = useSafeAreaInsets()
   const { session, signOut, applyProgress } = useSession()
@@ -64,14 +73,19 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
     setAttempt((n) => n + 1)
   }, [])
 
+  const paid = useCallback(({ checkout, ...next }: CheckoutResult) => {
+    setProgress(next)
+    setState({ status: 'ready', data: checkout })
+  }, [])
+  const payment = state.status === 'ready' ? state.data.payment : null
+  const paypal = usePayPalCheckout(payment, paid)
+
   const confirm = async () => {
     if (submitting) return
     setSubmitting(true)
     setError(null)
     try {
-      const { checkout, ...next } = await completeCheckout()
-      setProgress(next)
-      setState({ status: 'ready', data: checkout })
+      paid(await completeCheckout())
     } catch (failure) {
       setError(describeError(failure))
     } finally {
@@ -107,6 +121,44 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
   }
 
   const ready = state.status === 'ready' && Boolean(state.data.bloodTest && state.data.ring)
+  const busy = submitting || paypal.phase !== 'idle'
+  const price = payment ? formatMoney(payment.product.amountMinor, payment.product.currency) : null
+
+  const mainAction = () => {
+    if (!payment || payment.status === 'paid') {
+      return (
+        <Button
+          onPress={confirm}
+          disabled={!ready}
+          loading={submitting}
+          style={styles.confirm}
+          iconEnd={<ArrowRight size={16} color={colors.textOnTeal} />}
+          accessibilityHint="Places your blood test and ring orders"
+        >
+          {payment ? 'Finish setup' : 'Confirm and pay'}
+        </Button>
+      )
+    }
+    if (paypal.phase === 'waiting') {
+      return (
+        <Button onPress={paypal.check} style={styles.confirm} iconEnd={<RotateCcw size={15} color={colors.textOnTeal} />}>
+          Check payment
+        </Button>
+      )
+    }
+    return (
+      <Button
+        onPress={paypal.start}
+        disabled={!ready || payment.status === 'processing'}
+        loading={paypal.phase === 'starting' || paypal.phase === 'confirming'}
+        style={styles.confirm}
+        iconEnd={<ArrowRight size={16} color={colors.textOnTeal} />}
+        accessibilityHint="Opens PayPal's secure page to pay"
+      >
+        {payment.kind === 'membership' ? `Subscribe · ${price}/month` : `Pay ${price} with PayPal`}
+      </Button>
+    )
+  }
 
   return (
     <View style={styles.screen}>
@@ -115,8 +167,12 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
         <FadeIn>
           <StepIntro
             step="payment"
-            title="Review and confirm"
-            description={`Everything below is part of your HELIXA ${inclusion}. Check the details, then confirm to place your orders.`}
+            title={payment ? 'Confirm and pay' : 'Review and confirm'}
+            description={
+              payment
+                ? `Everything below is part of your HELIXA ${inclusion}. You pay securely on PayPal's page; your orders are placed as soon as the payment is confirmed.`
+                : `Everything below is part of your HELIXA ${inclusion}. Check the details, then confirm to place your orders.`
+            }
           />
         </FadeIn>
 
@@ -137,24 +193,24 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
           </FadeIn>
         ) : null}
 
+        {state.status === 'ready' && payment ? (
+          <FadeIn delay={160}>
+            <PaymentPanel payment={payment} phase={paypal.phase} message={paypal.message} onReopen={paypal.reopen} onCancel={paypal.cancel} />
+          </FadeIn>
+        ) : null}
+
         {error ? <Alert tone="error">{error}</Alert> : null}
       </ScrollView>
 
-      <StepFooter note="Your details are encrypted and only shared with your care providers." icon={<Lock size={13} strokeWidth={1.8} color={colors.gold} />}>
+      <StepFooter
+        note={payment ? 'Payments are processed securely by PayPal.' : 'Your details are encrypted and only shared with your care providers.'}
+        icon={<Lock size={13} strokeWidth={1.8} color={colors.gold} />}
+      >
         <View style={styles.actions}>
-          <Button variant="ghost" onPress={() => navigation.goBack()} disabled={submitting} style={styles.back}>
+          <Button variant="ghost" onPress={() => navigation.goBack()} disabled={busy} style={styles.back}>
             Back
           </Button>
-          <Button
-            onPress={confirm}
-            disabled={!ready}
-            loading={submitting}
-            style={styles.confirm}
-            iconEnd={<ArrowRight size={16} color={colors.textOnTeal} />}
-            accessibilityHint="Places your blood test and ring orders"
-          >
-            Confirm and pay
-          </Button>
+          {mainAction()}
         </View>
       </StepFooter>
     </View>
